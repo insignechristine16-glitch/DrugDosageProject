@@ -1,4 +1,10 @@
-"""One-compartment oral drug dosage simulation and Theoph comparison."""
+"""Run the Chapter 14 oral drug dosage study and compare predictions with Theoph.
+
+The program verifies the model, tests schedules for the hypothetical handout
+drug, and compares single-dose predictions with measured theophylline data.
+It saves tables and graphs, then opens the local calculator. Use --no-ui
+to run the complete study from the terminal without opening the browser.
+"""
 
 # %% PART 0. Setup and parameters
 import argparse
@@ -19,6 +25,7 @@ from urllib.parse import parse_qs, urlparse
 
 import matplotlib
 
+# Use a file-only plotting backend outside notebook sessions.
 if 'ipykernel' not in sys.modules:
     matplotlib.use('Agg')
 
@@ -27,6 +34,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 from matplotlib.ticker import StrMethodFormatter
 
+# Shared settings for the hypothetical handout experiments.
 LOW, HIGH = 800.0, 1000.0              # medicinal and toxic levels, mg/L [1]
 FREQUENCIES = (1, 2, 3, 4, 6, 8, 12, 24)
 TOTAL_STEP = 500                       # mg/day between tested daily totals
@@ -41,7 +49,9 @@ REFINED_DT = 0.005                     # finer step used to re-check candidates
 OUT = 'results'                        # folder for the .csv tables and .png graphs
 WEB_APP = True                         # PART 11 calculator web page; False: type age and weight under the output
 WEB_PORT = 8000                        # the page is http://127.0.0.1:8000 (another port if 8000 is busy)
-NO_UI = False                         # --no-ui runs the complete study without waiting for a patient
+NO_UI = False                         # --no-ui runs the complete study without opening the calculator
+
+# Read command-line options when Python runs the file as a script.
 if __name__ == '__main__' and 'ipykernel' not in sys.modules:
     parser = argparse.ArgumentParser(description='Run the drug dosage study and published-data comparison.')
     parser.add_argument('--no-ui', action='store_true', help='Save the study without opening the calculator.')
@@ -51,7 +61,8 @@ if __name__ == '__main__' and 'ipykernel' not in sys.modules:
 
 
 def load_theoph_dataset():
-    """Read the bundled data and verify its documented source conversion."""
+    """Load the Theoph CSV and verify its checksum and measurement counts."""
+    # Find the data beside this file or in the project folder in notebook mode.
     if '__file__' in globals():
         data_dir = Path(__file__).resolve().parent / 'data'
     else:
@@ -76,6 +87,7 @@ def load_theoph_dataset():
     return measured, provenance
 
 
+# Verify the bundled dataset before creating study outputs.
 theoph_data, theoph_provenance = load_theoph_dataset()
 os.makedirs(OUT, exist_ok=True)
 
@@ -91,6 +103,8 @@ pd.set_option('display.width', 250)
 
 @dataclass(frozen=True)
 class Parameters:
+    """Store the inputs for one simulation, with the handout as the default."""
+
     daily_mg: float = 6000.0
     doses_per_day: int = 1
     volume_l: float = 4.60
@@ -105,11 +119,13 @@ class Parameters:
 
     @property
     def ke_per_h(self):
+        """Calculate the first-order elimination rate from the half-life."""
         return math.log(2.0) / self.half_life_h
 
 
 # %% PART 0b. Simulation and analysis
 def integer_steps(hours, dt):
+    """Convert hours to steps and require the duration to fit the time grid."""
     steps = round(hours / dt)
     if steps < 1 or not math.isclose(steps * dt, hours, abs_tol=1e-9):
         raise ValueError('Duration and dose interval must be multiples of dt.')
@@ -117,7 +133,7 @@ def integer_steps(hours, dt):
 
 
 def simulate(p):
-    """Run the forward Euler model with intake added at the end of each step."""
+    """Return the time series of drug amounts and plasma concentration."""
     values = (p.daily_mg, p.volume_l, p.ka_per_h, p.half_life_h, p.dt_h,
               p.duration_h, p.bioavailability, p.medicinal_mg_l, p.toxic_mg_l)
     if not all(math.isfinite(x) for x in values):
@@ -134,6 +150,7 @@ def simulate(p):
         raise ValueError('doses_per_day must be a positive integer.')
     if p.dt_h * max(p.ka_per_h, p.ke_per_h) > 1:
         raise ValueError('Time step permits negative drug amounts; reduce dt.')
+    # Align the run and the dose interval to the same time grid.
     n = integer_steps(p.duration_h, p.dt_h)
     spacing = integer_steps(24.0 / p.doses_per_day, p.dt_h)
     t = [i * p.dt_h for i in range(n + 1)]
@@ -143,6 +160,7 @@ def simulate(p):
     for i in range(n):
         scheduled = i == 0 if p.single_dose else i % spacing == 0
         intake[i] = dose if scheduled else 0.0
+        # Forward Euler uses the old amounts for both transfers. Intake enters the next gut state.
         absorbed = p.dt_h * p.ka_per_h * gut[i]
         excreted = p.dt_h * p.ke_per_h * plasma[i]
         gut[i + 1] = gut[i] - absorbed + intake[i]
@@ -155,7 +173,7 @@ def simulate(p):
 
 
 def first_entry(t, c, low, high):
-    """First entry into [low, high), interpolated along numerical segments."""
+    """Estimate when concentration first enters the target range, or return None."""
     if low <= c[0] < high:
         return t[0]
     for i in range(len(c) - 1):
@@ -168,10 +186,11 @@ def first_entry(t, c, low, high):
 
 
 def exposure_hours(t, c, low, high):
-    """Compute hours in each range by interpolating threshold crossings."""
+    """Return hours below, within, and at or above the target range."""
     totals = [0.0, 0.0, 0.0]
     for i in range(len(t) - 1):
         a, b = c[i], c[i + 1]
+        # Split each step wherever the straight line crosses a threshold.
         cuts = [0.0, 1.0]
         if b != a:
             cuts.extend(f for level in (low, high)
@@ -185,6 +204,7 @@ def exposure_hours(t, c, low, high):
 
 
 def summarize(run):
+    """Measure time in range, first-entry behavior, and the final dose cycle."""
     p, t, c = run['p'], run['time'], run['concentration']
     low, high = p.medicinal_mg_l, p.toxic_mg_l
     entry = first_entry(t, c, low, high)
@@ -199,12 +219,14 @@ def summarize(run):
     m = integer_steps(24.0 / p.doses_per_day, p.dt_h)
     cycle_change, cycle_min, cycle_max, cycle_mean, cycle_ok = None, None, None, None, False
     if len(c) >= 2 * m + 1:
+        # Compare matching points in the last two dose intervals to check convergence.
         current, previous = c[-m - 1:], c[-2 * m - 1:-m]
         scale = max(current) if max(current) > 0 else 1.0    # 0/0 for a zero dose
         cycle_change = max(abs(a - b) for a, b in zip(current, previous)) / scale
         cycle_min, cycle_max = min(current), max(current)
         cycle_mean = sum(current[1:]) / m
         cycle_ok = cycle_change < 0.001 and cycle_min >= low and cycle_max < high
+    # Account for every modeled dose across the gut, plasma, and eliminated amounts.
     balance = max(abs(g + q + e - d) for g, q, e, d in
                   zip(run['gut'], run['plasma'], run['eliminated'], run['total_in']))
     return dict(daily_mg=p.daily_mg, doses_per_day=p.doses_per_day,
@@ -227,7 +249,7 @@ def summarize(run):
 
 
 def exact_concentration(p, time_points):
-    """Evaluate the continuous solution with the same dose timing as simulate()."""
+    """Compute the continuous reference curve for checking Euler's error."""
     ka, ke = p.ka_per_h, p.ke_per_h
     interval, dose = 24.0 / p.doses_per_day, p.bioavailability * p.daily_mg / p.doses_per_day
     count = 1 if p.single_dose else math.ceil(p.duration_h / interval)
@@ -235,8 +257,10 @@ def exact_concentration(p, time_points):
     for t in time_points:
         amount = 0.0
         for j in range(count):
+            # Match the simulator's one-step delay before a dose becomes available.
             elapsed = t - (j * interval + p.dt_h)
             if elapsed > 0:
+                # Use the limiting formula when absorption and elimination rates coincide.
                 if math.isclose(ka, ke, rel_tol=1e-12, abs_tol=1e-12):
                     amount += dose * ka * elapsed * math.exp(-ke * elapsed)
                 else:
@@ -253,8 +277,10 @@ def ka_from_peak_time(tmax_h, half_life_h):
                          'half-life; otherwise enter ka_per_h instead.')
 
     def peak_time(ka):
+        """Calculate the single-dose peak time for a trial absorption rate."""
         return math.log(ka / ke) / (ka - ke)
 
+    # Find bounds around the answer, then halve the interval repeatedly.
     low, high = ke, 2 * ke
     while peak_time(high) > tmax_h:
         low, high = high, 2 * high
@@ -269,11 +295,12 @@ def ka_from_peak_time(tmax_h, half_life_h):
 
 # %% PART 0c. Tables and graphs
 def heading(text):
+    """Print a section heading in the terminal."""
     print('\n' + '=' * 80 + f'\n{text}\n' + '=' * 80)
 
 
 def show(title, rows, csv_name=None):
-    """Print a list of dicts as a table and save it in OUT as CSV."""
+    """Print a table and save it as CSV when a filename is provided."""
     table = pd.DataFrame(rows)
     if csv_name:
         table.to_csv(os.path.join(OUT, csv_name), index=False)
@@ -282,24 +309,27 @@ def show(title, rows, csv_name=None):
 
 
 def yes_no(flag):
+    """Format a true or false value for the study tables."""
     return 'Yes' if flag else 'No'
 
 
 def hours(value):
+    """Round a time to two decimals or report that the event never occurred."""
     return 'never' if value is None else round(value, 2)
 
 
 def zone(c, low=LOW, high=HIGH):
+    """Classify a concentration as below target, in range, or toxic."""
     return f'below {low:g}' if c < low else ('in range' if c < high else 'toxic')
 
 
 def sig(value, digits=4):
-    """Round to significant digits, for concentrations of any size."""
+    """Round a number to the requested count of significant digits."""
     return float(f'{value:.{digits}g}')
 
 
 def schedule_text(r):
-    """'11,500 mg/day as 4 doses/day' for a summary row, or 'no tested schedule'."""
+    """Describe a schedule by its daily total and dose frequency."""
     if r is None:
         return 'no tested schedule'
     n = r['doses_per_day']
@@ -307,7 +337,7 @@ def schedule_text(r):
 
 
 def status(row):
-    """Short label for the final repeating cycle of a run (see Table 9 legend)."""
+    """Assign a status from the final cycle and the first-entry check."""
     if not row['last_cycle_converged']:
         return 'n/c'
     if row['last_cycle_in_range_and_converged']:
@@ -320,12 +350,13 @@ def status(row):
 
 
 def lookup(rows, daily, frequency, volume):
+    """Find the grid result for one daily total, frequency, and volume."""
     return next(r for r in rows if r['daily_mg'] == daily and r['doses_per_day'] == frequency
                 and math.isclose(r['volume_l'], volume))
 
 
 def plot_concentration(ax, series, title):
-    """Concentration curves with the target range (medicinal to toxic level) shaded."""
+    """Plot one or more concentration curves against the target band."""
     p = series[0][1]['p']
     low, high = p.medicinal_mg_l, p.toxic_mg_l
     end = max(run['time'][-1] for _, run in series)
@@ -346,7 +377,7 @@ def plot_concentration(ax, series, title):
 
 
 def plot_amounts(ax, run, title):
-    """How much drug is in each part of the model: G, P and E."""
+    """Plot drug in the gut, drug in plasma, and total eliminated over time."""
     for color, key, label in zip(COLORS, ('gut', 'plasma', 'eliminated'),
                                  ('Medicine in intestines G', 'Drug in plasma P', 'Eliminated so far E')):
         ax.plot(run['time'], run[key], color=color, label=label)
@@ -359,6 +390,7 @@ GRAPHS = []
 
 
 def save_figure(fig, name, layout_rect=None):
+    """Save a study graph and register it for the browser gallery."""
     fig.tight_layout(rect=layout_rect)
     fig.savefig(os.path.join(OUT, name), bbox_inches='tight')
     if name not in GRAPHS:
@@ -369,6 +401,7 @@ def save_figure(fig, name, layout_rect=None):
         plt.close(fig)
 
 
+# Record the inputs and explain which variables change in each experiment.
 heading('PART 0. Model parameters and experiment design')
 base = Parameters()
 show('Table P1. Parameters (handout [1]; excretion rate derived from the half-life [2])', [
@@ -409,12 +442,13 @@ heading('PART 1. VERIFICATION - does the code solve the handout equations correc
 
 
 def verify():
-    """Implementation checks: hand calculation, balance, scaling, exact solution."""
+    """Run the numerical checks and collect the evidence tables."""
     p = Parameters()
     run = simulate(p)
     checks = []
 
     def check(name, passed, result):
+        """Record one check and the value used to judge it."""
         checks.append({'Check': name, 'Result': result, 'Status': 'PASS' if passed else 'FAIL'})
 
     # Reference states from the first three steps calculated by hand.
@@ -451,6 +485,7 @@ def verify():
     check('Half the bioavailability -> half the concentration', absorbed_error < 1e-8,
           f'largest difference {absorbed_error:.1e}')
 
+    # Compare against the continuous solution as the Euler step gets smaller.
     convergence, errors, peaks = [], [], []
     for dt in (0.04, 0.02, 0.01, 0.005):
         q = Parameters(dt_h=dt)
@@ -508,6 +543,7 @@ save_figure(fig, 'fig1_verification.png')
 
 
 # %% PART 2. RQ1: Baseline
+# Run the prescribed 48-hour case and extend it to check for a repeating cycle.
 heading('PART 2. RQ1 - Baseline: 6000 mg once a day, blood volume 4.60 L, 48 hours')
 baseline = simulate(base)
 base48 = summarize(baseline)
@@ -556,6 +592,7 @@ save_figure(fig, 'fig2_baseline_48h.png')
 
 
 # %% PART 3. Schedule grid
+# Combine every daily total, frequency, and volume in the experiment.
 heading('PART 3. Experiment grid: 25 daily totals x 8 frequencies x 3 volumes, 168 h each')
 print('Running 600 schedules, about half a minute ...')
 grid = []
@@ -601,6 +638,7 @@ if changed:
 
 
 # %% PART 4. RQ2: Dose and frequency
+# Isolate the effect of frequency first, then the effect of the daily total.
 heading('PART 4. RQ2 - Effects of daily dosage and dosing frequency (4.60 L, 168 h)')
 rows = []
 for frequency in FREQUENCIES:
@@ -637,6 +675,7 @@ save_figure(fig, 'fig3_rq2_frequency_and_dosage.png')
 
 
 # %% PART 5. RQ3: Schedule selection
+# Report the initial status grid and use the finer runs to rank candidates.
 heading('PART 5. RQ3 - Which tested schedules stay within 800-1000 mg/L? (4.60 L)')
 cells = {(r['daily_mg'], r['doses_per_day']): status(r) for r in grid if math.isclose(r['volume_l'], 4.60)}
 show('Table 9. Final repeating cycle of every tested schedule at 4.60 L (168 h, dt = 0.01 h)',
@@ -683,12 +722,13 @@ heading('PART 6. RQ4 - Blood volumes 3.68 L (-20%), 4.60 L and 5.52 L (+20%)')
 
 
 def passing_totals(volume, frequency, key='last_cycle_in_range_and_converged'):
-    """Tested daily totals (re-checked at dt = 0.005 h) that meet a criterion."""
+    """Return the daily totals that still pass the chosen test after refinement."""
     return [r['daily_mg'] for r in refined if math.isclose(r['volume_l'], volume)
             and r['doses_per_day'] == frequency and r[key]]
 
 
 def total_range(totals):
+    """Format the minimum and maximum tested totals, or report an empty list."""
     return f'{min(totals):,} - {max(totals):,}' if totals else 'none'
 
 
@@ -713,6 +753,7 @@ show('Table 12. Selected schedule for each volume (fewest tested doses, then low
      'Hours in range': round(r['within_h'], 1) if r else ''}
     for (label, volume), r in selected.items()], 'rq4_selected_schedules.csv')
 
+# Hold the selected 4.60 L schedule fixed to isolate the effect of volume.
 reference = selected['Repeating cycle in range', 4.60]
 same_rows = [lookup(grid, reference['daily_mg'], reference['doses_per_day'], v) for v in VOLUMES]
 show(f"Table 13. The 4.60 L schedule ({reference['daily_mg']:,} mg/day, "
@@ -744,9 +785,10 @@ save_figure(fig, 'fig5_rq4_blood_volume.png')
 
 # %% PART 7. Estimated dose windows
 def estimated_dose_window(row):
-    """Scale cycle extrema to the inclusive lower and exclusive upper limits."""
+    """Estimate whole-mg daily totals that keep the repeating cycle in range."""
     lowest = row['daily_mg'] * row['medicinal_mg_l'] / row['last_cycle_min_mg_l']
     upper_limit = row['daily_mg'] * row['toxic_mg_l'] / row['last_cycle_max_mg_l']
+    # Include the lower bound and stop at the last integer below the upper bound.
     first, last = math.ceil(lowest), math.ceil(upper_limit) - 1
     return f'{first:,} - {last:,}' if first <= last else 'no whole-mg total'
 
@@ -772,7 +814,7 @@ heading('PART 8. Option 3 - Dosage by body weight (blood volume = 0.07 L per kg 
 
 
 def blood_l_per_kg(age_years=None):
-    """Litres of blood per kg of body weight: more in infants and children than in adults [4]."""
+    """Choose the blood-volume factor for the simulated age group [4]."""
     if age_years is None:
         return BLOOD_L_PER_KG
     return next(l_per_kg for under, l_per_kg in BLOOD_L_PER_KG_BY_AGE if age_years < under)
@@ -791,7 +833,7 @@ def candidate_totals(p, step_mg):
 
 
 def best_schedule(p, step_mg):
-    """Find the lowest-frequency, lowest-total schedule that passes at both steps."""
+    """Pick the fewest doses, then the lowest total whose cycle passes at both time steps."""
     for frequency in FREQUENCIES:
         for daily in candidate_totals(p, step_mg):
             q = replace(p, daily_mg=daily, doses_per_day=frequency)
@@ -828,6 +870,7 @@ show('Table 15. Dosing chart for the handout drug: chosen schedule by body weigh
 
 # %% PART 9. Optional published regimen
 heading('PART 9. Option 4 - A real drug: published pharmacokinetics and validation')
+# This setting controls Part 9. The single-dose Theoph comparison runs separately in Part 9b.
 REAL_DRUG = None  # See the README for the optional configuration.
 LOOK_UP = (  # (key, value to find, unit, where it is in the prescribing information)
     ('dose_mg', 'One dose of the usual adult regimen', 'mg', 'Dosage and Administration'),
@@ -852,6 +895,7 @@ def drug_parameters(drug, weight_kg, age_years=None):
         if age_years is not None and first_age <= age_years < end_age:
             half_life_h, l_per_kg = group_half_life_h, group_l_per_kg
     ka = drug.get('ka_per_h') or ka_from_peak_time(drug['time_of_peak_h'], half_life_h)
+    # Let the slower process set the minimum time needed to approach a repeating cycle.
     slower_half_life_h = math.log(2.0) / min(ka, math.log(2.0) / half_life_h)
     return Parameters(daily_mg=drug['dose_mg'] * drug['doses_per_day'], doses_per_day=drug['doses_per_day'],
                       volume_l=l_per_kg * weight_kg, ka_per_h=ka,
@@ -861,7 +905,7 @@ def drug_parameters(drug, weight_kg, age_years=None):
 
 
 def predictions(p, dose_mg):
-    """Model values a label or study can report: one dose (24 h run) and the usual regimen."""
+    """Calculate comparable peak and cycle statistics for one dose and repeated doses."""
     single = simulate(replace(p, daily_mg=dose_mg, doses_per_day=1, duration_h=24.0))
     c = single['concentration']
     peak = max(range(len(c)), key=c.__getitem__)
@@ -952,7 +996,7 @@ else:
 
 # %% PART 9b. RQ6: Theoph comparison
 def compare_theoph_dataset(measured, provenance):
-    """Compare fixed-parameter, single-dose predictions with Theoph."""
+    """Compare single-dose predictions with Theoph and report errors without fitting."""
     heading('PART 9b. Theophylline: model versus 132 real serum measurements')
     label_url = ('https://dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?'
                  'setid=1b685384-5d96-46fa-b93b-e96538a2cfe7')
@@ -986,6 +1030,7 @@ def compare_theoph_dataset(measured, provenance):
         group = group.sort_values('Time')
         if group['Wt'].nunique() != 1 or group['Dose'].nunique() != 1 or group.iloc[0]['Time'] != 0:
             raise ValueError(f'Inconsistent dose, weight or initial observation for subject {subject}.')
+        # Convert the recorded dose to mg and use measured weight to estimate distribution volume.
         weight, dose_per_kg = float(group.iloc[0]['Wt']), float(group.iloc[0]['Dose'])
         dose, c0 = weight * dose_per_kg, float(group.iloc[0]['conc'])
         p = Parameters(daily_mg=dose, doses_per_day=1, volume_l=volume_per_kg * weight,
@@ -995,6 +1040,7 @@ def compare_theoph_dataset(measured, provenance):
         fine = simulate(replace(p, dt_h=comparison_fine_dt))
         if sum(value > 0 for value in run['intake']) != 1:
             raise AssertionError('A single-dose study received an extra dose.')
+        # Compare at the recorded sample times and include any drug present at time zero.
         estimates, errors = [], []
         for _, row in group.iterrows():
             t = float(row['Time'])
@@ -1042,7 +1088,7 @@ def compare_theoph_dataset(measured, provenance):
          [{k: round(v, 4) if isinstance(v, float) else v for k, v in row.items()} for row in subject_rows],
          'theoph_subject_metrics.csv')
     metrics = []
-    # Predose measurements set the initial conditions.
+    # Predose measurements set the initial conditions, so exclude them from the primary score.
     for label, subset in [('Post-dose observations (primary)', frame[frame['Time_h'] > 0]),
                           ('All observations (includes supplied initial conditions)', frame)]:
         error = subset['Residual_predicted_minus_observed_mg_L']
@@ -1101,6 +1147,7 @@ FINDINGS = []
 
 
 def finding(text):
+    """Print a study finding and keep it for the browser's results tab."""
     FINDINGS.append(text)
     print(text)
 
@@ -1150,7 +1197,7 @@ DRUGS = [HANDOUT_NAME] + ([name] if drug_p is not None else [])
 
 
 def recommend(drug_name, age_years, weight_kg):
-    """Find a schedule for the supplied age and weight."""
+    """Calculate the age-and-weight simulation result and prepare its display text."""
     if drug_name == HANDOUT_NAME:
         p, step = Parameters(volume_l=blood_volume_l(weight_kg, age_years), duration_h=EXTENDED_H), TOTAL_STEP
         volume = f'Blood volume {p.volume_l:.2f} L = {1000 * blood_l_per_kg(age_years):g} mL/kg x {weight_kg:g} kg'
@@ -1159,6 +1206,7 @@ def recommend(drug_name, age_years, weight_kg):
         p, step = drug_parameters(REAL_DRUG, weight_kg, age_years), REAL_DRUG['daily_step_mg']
         volume = f'Volume of distribution {p.volume_l:.1f} L'
         adult_values = not any(first <= age_years < end for first, end, *_ in REAL_DRUG.get('age_groups', ()))
+    # Try smaller daily-total increments only when the current search finds no match.
     for size in (step, step / 5, step / 50):
         best = best_schedule(p, size)
         if best is not None:
@@ -1243,11 +1291,12 @@ WEB_ASSETS = {
 
 
 def web_options(values):
+    """Build safe HTML options for a calculator dropdown."""
     return ''.join(f'<option>{html.escape(str(value))}</option>' for value in values)
 
 
 def web_page():
-    """The page, with this run's options, findings, verification checks and study graphs filled in."""
+    """Fill the HTML template with this run's options, findings, checks, and graphs."""
     findings, check_rows = '', ''
     for text in FINDINGS:
         label, rest = text.split('  ', 1) if '  ' in text else ('', text)
@@ -1268,7 +1317,7 @@ def web_page():
 
 
 def picture(fig):
-    """A figure as text the page can show (a PNG in base64)."""
+    """Encode a graph as base64 PNG text for the browser response."""
     fig.tight_layout()
     image = io.BytesIO()
     fig.savefig(image, format='png', dpi=150, bbox_inches='tight')
@@ -1276,7 +1325,7 @@ def picture(fig):
 
 
 def web_answer(drug_name, age_text, weight_text):
-    """What the page shows for one patient: the dosage, its details and the graph."""
+    """Validate age and weight, then return the simulated schedule and graph."""
     if drug_name not in DRUGS:
         return dict(found=False, headline='Check the numbers',
                     details=['Select a drug from the calculator list.'], graph=None)
@@ -1302,7 +1351,7 @@ def web_answer(drug_name, age_text, weight_text):
 
 
 def web_number(form, key, label, low, high, default=None):
-    """One number from the page. A ValueError carries the message the page shows."""
+    """Read a form number or raise an error the browser can display."""
     try:
         value = float(form.get(key, default))
     except (TypeError, ValueError):
@@ -1313,7 +1362,7 @@ def web_number(form, key, label, low, high, default=None):
 
 
 def web_parameters(form, length_h, row=''):
-    """A schedule from the page. The drug is the handout's unless the page sends other drug values."""
+    """Turn a form row into parameters, using handout defaults where needed."""
     doses = web_number(form, 'doses' + row, 'Doses per day', 1, 24)
     if doses not in FREQUENCIES:
         raise ValueError('Doses per day must be ' + ', '.join(map(str, FREQUENCIES)) + '.')
@@ -1331,16 +1380,17 @@ def web_parameters(form, length_h, row=''):
 
 
 def level(value):
-    """A concentration in the study's style: one decimal, or more digits when it is small."""
+    """Format a concentration for the browser's result tables."""
     return f'{value:,.1f}' if abs(value) >= 100 else f'{sig(value):g}'
 
 
 def entry_text(row):
+    """Show the first time in range, or report that the curve never entered."""
     return 'never' if row['first_entry_h'] is None else f"{row['first_entry_h']:.2f} h"
 
 
 def verdict(row):
-    """A run's status (the Table 9 labels) in plain words."""
+    """Explain a schedule's status in a sentence for the browser."""
     if status(row) == 'n/c' and row['peak_full_mg_l'] < row['medicinal_mg_l']:
         return 'It never reaches the medicinal level in this run, and the level is still changing. Try a longer run.'
     return {'OK+': 'In range from the first time it reaches the medicinal level until the end.',
@@ -1354,7 +1404,7 @@ def verdict(row):
 
 
 def web_schedule(form):
-    """Try a schedule (RQ1): one run of the model and its summary."""
+    """Run one schedule and return its verdict, time series table, and graphs."""
     length_h = web_number(form, 'hours', 'Run length', 48, 336, 48)
     if length_h not in (48, 72, 168, 336):
         raise ValueError('Run length must be 48, 72, 168 or 336 hours.')
@@ -1396,7 +1446,7 @@ def web_schedule(form):
 
 
 def web_compare(form):
-    """Compare schedules (RQ2, RQ4): up to five one-week runs, as in Tables 7, 8 and 13."""
+    """Compare up to five one-week schedules on one graph and in a results table."""
     span_h = web_number(form, 'span', 'Graph length', 48, 168, 72)
     runs = [simulate(web_parameters(form, EXTENDED_H, str(i))) for i in range(5) if form.get(f'daily{i}')]
     if not runs:
@@ -1424,7 +1474,7 @@ def web_compare(form):
 
 
 def web_find(form):
-    """Find schedules (RQ3, RQ4): every tested schedule at one blood volume, as in Tables 9, 12 and 14."""
+    """Search schedules at one volume and return the status map and refined picks."""
     volume = web_number(form, 'volume', 'Blood volume', 0.05, 200, 4.60)
     first = web_number(form, 'first', 'Lowest daily total', 1, 1000000, DAILY_TOTALS[0])
     last = web_number(form, 'last', 'Highest daily total', first, 1000000, DAILY_TOTALS[-1])
@@ -1485,7 +1535,7 @@ def web_find(form):
 
 
 def web_measured(form):
-    """Measured data (RQ6): one person's Theoph measurements against the PART 9b prediction."""
+    """Plot one Theoph subject's prediction and measurements alongside the saved errors."""
     subject = web_number(form, 'subject', 'Person', 1, 12, 1)
     if not subject.is_integer():
         raise ValueError('Person must be a whole number from 1 to 12.')
@@ -1537,9 +1587,10 @@ WEB_CALCULATIONS = {'/api/schedule': web_schedule, '/api/compare': web_compare,
 
 
 class CalculatorRequests(BaseHTTPRequestHandler):
-    """The browser's requests: the page, a calculation, a study graph, or stop."""
+    """Serve the calculator page, calculation results, and saved graphs."""
 
     def do_GET(self):
+        """Route a browser request to a page, file, graph, or calculation."""
         url = urlparse(self.path)
         graph = url.path.removeprefix('/results/')
         form = {key: values[0] for key, values in parse_qs(url.query, keep_blank_values=True).items()}
@@ -1565,6 +1616,7 @@ class CalculatorRequests(BaseHTTPRequestHandler):
             self.send_error(404)
 
     def do_POST(self):
+        """Stop the local calculator when the browser sends a shutdown request."""
         if self.path != '/api/stop':
             self.send_error(404)
             return
@@ -1572,6 +1624,7 @@ class CalculatorRequests(BaseHTTPRequestHandler):
         threading.Thread(target=self.server.shutdown).start()   # ends serve_forever below
 
     def reply(self, content_type, body):
+        """Send a successful response with the matching content type and length."""
         self.send_response(200)
         self.send_header('Content-Type', content_type)
         self.send_header('Content-Length', str(len(body)))
@@ -1580,11 +1633,12 @@ class CalculatorRequests(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_message(self, *args):
+        """Suppress routine request logs so the study output stays readable."""
         pass
 
 
 def start_web_server():
-    """The calculator's web server, for this computer only (127.0.0.1); None if it cannot start."""
+    """Check the web files and bind the server to an available local port."""
     required = [WEB_TEMPLATE, *(path for path, _ in WEB_ASSETS.values())]
     missing = [path.name for path in required if not path.is_file()]
     if missing:
@@ -1598,6 +1652,7 @@ def start_web_server():
     return None
 
 
+# Run one Matplotlib calculation at a time across browser requests.
 WEB_LOCK = threading.Lock()
 # Stop a previous calculator before rerunning the notebook cell.
 if isinstance(globals().get('calculator_server'), ThreadingHTTPServer):

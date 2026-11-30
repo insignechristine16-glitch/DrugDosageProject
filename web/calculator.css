@@ -1,3 +1,6 @@
+/* Shared visual styles for the calculator's forms, results, and graphs. */
+
+/* Colors and page defaults. */
 :root { --ink: #2b2a27; --muted: #5f5e59; --line: #e1e0d9; --field: #c3c2b7; --page: #f6f5f1;
         --blue: #1d63b8; --red: #d03b3b; }
 * { box-sizing: border-box; }
@@ -7,6 +10,8 @@ body { margin: 0; background: var(--page); color: var(--ink);
 main { max-width: 1120px; margin: 0 auto; padding: 32px 16px 40px; }
 h1 { margin: 0; font-size: 28px; line-height: 1.2; }
 .lead { margin: 6px 0 0; color: var(--muted); }
+
+/* Tab navigation and the shared two-column panel layout. */
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 20px; border-bottom: 1px solid var(--line); }
 .tabs button { padding: 9px 14px; border: 0; border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0;
                background: none; color: var(--muted); }
@@ -18,6 +23,8 @@ h1 { margin: 0; font-size: 28px; line-height: 1.2; }
 .below { margin-top: 20px; }
 .gap { margin-top: 20px; }
 h2 { margin: 0 0 12px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+
+/* Labels, fields, and actions used by the calculation forms. */
 label { display: block; font-weight: 600; margin: 12px 0 4px; }
 input, select { width: 100%; font: inherit; padding: 9px 11px; color: inherit; background: #fff;
                 border: 1px solid var(--field); border-radius: 8px; }
@@ -30,6 +37,8 @@ button { font: inherit; font-weight: 600; border-radius: 8px; cursor: pointer; }
 .presets { display: grid; gap: 6px; margin-bottom: 14px; }
 details { margin-top: 14px; }
 summary { cursor: pointer; font-weight: 600; }
+
+/* Result text, graphs, and tables use the same layout across tabs. */
 .result { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
 .headline { margin: 0; font-size: 24px; font-weight: 700; line-height: 1.25; color: var(--blue); }
 .headline.problem { color: var(--red); }
@@ -45,6 +54,8 @@ th { font-weight: 600; color: var(--muted); background: #faf9f6; }
 #c-table td:first-child { white-space: nowrap; }
 .rows th, .rows td { padding: 3px; border: 0; background: none; }
 .rows input, .rows select { padding: 7px; font-size: 14px; }
+
+/* Reuse status colors in the map, badges, and legend. */
 .map td, .map th { text-align: center; padding: 3px 6px; }
 .map td { border: 1px solid #fff; font-weight: 600; }
 .map td:first-child { font-weight: 400; white-space: nowrap; }
@@ -57,6 +68,8 @@ th { font-weight: 600; color: var(--muted); background: #faf9f6; }
 .s-high { background: #f8d5d2; color: #7a1712; }
 .s-swing { background: #f0c8e0; color: #6a1147; }
 .s-nc { background: #fff; color: var(--muted); }
+
+/* Study graph gallery and the server stop control. */
 .graphs { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
 figure { margin: 0; }
 figure img { border: 1px solid var(--line); border-radius: 8px; }
@@ -64,4 +77,6 @@ figcaption { margin-top: 4px; font-size: 13px; color: var(--muted); }
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
          margin-top: 20px; font-size: 14px; color: var(--muted); }
 #stop { padding: 8px 14px; border: 1px solid var(--field); background: #fff; color: var(--ink); }
+
+/* Stack the panels and the graph gallery on narrow screens. */
 @media (max-width: 760px) { .top, .graphs { grid-template-columns: minmax(0, 1fr); } }

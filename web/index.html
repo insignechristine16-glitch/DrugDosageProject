@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Calculator page template. Python fills the placeholder values before serving the page. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -12,6 +13,7 @@
 <main data-reference="__REFERENCE__">
   <h1>Drug Dosage Calculator</h1>
   <p class="lead">Run the calculations from our drug dosage study. Every tab uses the same model as the rest of the program.</p>
+  <!-- Each tab button points to the matching panel below. -->
   <nav class="tabs" id="tabs" role="tablist" aria-label="Calculations">
     <button role="tab" type="button" data-tab="patient">Patient dosage</button>
     <button role="tab" type="button" data-tab="schedule">Try a schedule</button>
@@ -21,6 +23,7 @@
     <button role="tab" type="button" data-tab="results">Study results</button>
   </nav>
 
+  <!-- Patient dosage estimates a model schedule from age and weight. -->
   <section class="tab" id="tab-patient" role="tabpanel">
     <p class="intro"><strong>RQ5.</strong> Enter a patient's age and weight to find the dose that keeps the drug between
       its medicinal and toxic levels. The handout drug is hypothetical, so this is a model result, not a prescription.</p>
@@ -49,6 +52,7 @@
     </div>
   </section>
 
+  <!-- Try a schedule shows one run, including concentration and drug amounts. -->
   <section class="tab" id="tab-schedule" role="tabpanel" hidden>
     <p class="intro"><strong>RQ1.</strong> Enter any schedule and see how the drug level behaves. The starting values
       are the handout's baseline: 6,000 mg once a day at 4.60 L for 48 hours.</p>
@@ -105,6 +109,7 @@
     </section>
   </section>
 
+  <!-- Compare schedules puts up to five runs on the same graph. -->
   <section class="tab" id="tab-compare" role="tabpanel" hidden>
     <p class="intro"><strong>RQ2 and RQ4.</strong> Put up to five schedules side by side. Each one runs for a week,
       like the study's tables. Leave a row's daily dose empty to skip it.</p>
@@ -122,6 +127,7 @@
             <thead><tr><th></th><th>mg/day</th><th>Doses/day</th><th>Volume (L)</th></tr></thead>
             <tbody id="c-rows"></tbody>
           </table>
+          <!-- JavaScript copies this row for each comparison slot. -->
           <template id="c-row-template">
             <tr>
               <td></td>
@@ -153,6 +159,7 @@
     </section>
   </section>
 
+  <!-- Find schedules shows the tested combinations and the finer-step rechecks. -->
   <section class="tab" id="tab-find" role="tabpanel" hidden>
     <p class="intro"><strong>RQ3 and RQ4.</strong> Test daily totals and dosing frequencies at one blood volume.</p>
     <div class="top">
@@ -199,6 +206,7 @@
     </section>
   </section>
 
+  <!-- Measured data compares a predicted curve with observed Theoph samples. -->
   <section class="tab" id="tab-measured" role="tabpanel" hidden>
     <p class="intro"><strong>RQ6.</strong> Compare the model with real theophylline measurements from 12 people after one
       dose. The model uses fixed published values, with nothing fitted to these measurements.</p>
@@ -235,6 +243,7 @@
     </section>
   </section>
 
+  <!-- Study results displays the findings, checks, and graph links filled in by Python. -->
   <section class="tab" id="tab-results" role="tabpanel" hidden>
     <section class="card below">
       <h2>Summary of findings</h2>

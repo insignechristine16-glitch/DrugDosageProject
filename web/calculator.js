@@ -1,7 +1,11 @@
+// Connect the calculator's tabs to Python and display the returned tables and graphs.
+
+// Look up a page element by its ID.
 const $ = id => document.getElementById(id);
 const STATUS = {'OK+': 's-okplus', OK: 's-ok', low: 's-low', dip: 's-dip', high: 's-high', swing: 's-swing', 'n/c': 's-nc'};
 const REFERENCE = JSON.parse(document.querySelector('main').dataset.reference);
-const PRESETS = {   // the study's experiments: graph length, then [mg/day, doses/day, volume]
+// Each preset stores the graph length and rows of daily total, frequency, and volume.
+const PRESETS = {
   split: [48, [1, 2, 3, 4, 6].map(doses => [6000, doses, 4.6])],
   totals: [72, [6000, 9000, 12000, 15000].map(daily => [daily, 4, 4.6])],
   volumes: [72, [3.68, 4.6, 5.52].map(volume => [REFERENCE[0], REFERENCE[1], volume])],
@@ -10,6 +14,7 @@ const LEGEND = [['OK+', 'in range from first entry to the end'], ['OK', 'repeati
   ['low', 'never reaches the medicinal level'], ['dip', 'troughs fall below it'], ['high', 'peaks reach the toxic level'],
   ['swing', 'both limits crossed'], ['n/c', 'not settled yet']];
 
+// Request a calculation from the local Python server and read the JSON reply.
 async function ask(path, query) {
   try {
     return await (await fetch(path + '?' + new URLSearchParams(query))).json();
@@ -18,6 +23,7 @@ async function ask(path, query) {
   }
 }
 
+// Replace a result list with plain-text items from the reply.
 function fillList(list, items) {
   list.replaceChildren(...items.map(text => {
     const item = document.createElement('li');
@@ -26,6 +32,7 @@ function fillList(list, items) {
   }));
 }
 
+// Build a table and apply status colors to the designated columns.
 function fillTable(table, headers, rows, statusFrom = Infinity) {
   table.replaceChildren();
   if (headers.length) {
@@ -48,6 +55,7 @@ function fillTable(table, headers, rows, statusFrom = Infinity) {
   });
 }
 
+// Show the headline, details, and optional graph for a calculation tab.
 function showAnswer(prefix, answer) {
   const headline = $(prefix + '-headline');
   headline.textContent = answer.headline;
@@ -58,9 +66,11 @@ function showAnswer(prefix, answer) {
   if (answer.graph) graph.src = 'data:image/png;base64,' + answer.graph;
 }
 
-function connect(formId, path, show) {    // a form that sends its fields to the program and shows the answer
+// Connect a form to its Python endpoint and return a function that can also run it on demand.
+function connect(formId, path, show) {
   const form = $(formId), button = form.querySelector('button[type=submit]'), label = button.textContent;
   let latestRun = 0;
+  // Submit the current inputs and apply the reply only if it is the latest request.
   const run = async event => {
     if (event) event.preventDefault();
     const runId = ++latestRun;
@@ -76,8 +86,10 @@ function connect(formId, path, show) {    // a form that sends its fields to the
   return run;
 }
 
+// Patient dosage shows the age-and-weight result using the shared answer layout.
 const runPatient = connect('form-patient', '/api/dose', answer => showAnswer('p', answer));
 
+// Try a schedule adds a status badge, summary figures, and a table over time.
 const runSchedule = connect('form-schedule', '/api/schedule', answer => {
   showAnswer('s', answer);
   const chip = $('s-status');
@@ -89,6 +101,7 @@ const runSchedule = connect('form-schedule', '/api/schedule', answer => {
   fillTable($('s-values'), answer.value_columns || [], answer.value_rows || []);
 });
 
+// Make five comparison rows from one HTML template, with a unique index for each row.
 const compareForm = $('form-compare');
 for (let i = 0; i < 5; i++) {
   const letter = 'ABCDE'[i];
@@ -100,11 +113,14 @@ for (let i = 0; i < 5; i++) {
   });
   $('c-rows').append(row);
 }
+// Show the comparison graph and the final-cycle table for the entered schedules.
 const runCompare = connect('form-compare', '/api/compare', answer => {
   showAnswer('c', answer);
   const columns = answer.columns || [];
   fillTable($('c-table'), columns, answer.rows || [], columns.length - 1);
 });
+
+// Fill the comparison form from a study preset, then run the comparison.
 function usePreset(name) {
   const [span, rows] = PRESETS[name];
   for (let i = 0; i < 5; i++) {
@@ -119,6 +135,7 @@ function usePreset(name) {
 document.querySelectorAll('[data-preset]').forEach(button =>
   button.addEventListener('click', () => usePreset(button.dataset.preset)));
 
+// Show the initial status map, finer-step changes, and estimated dose windows.
 const runFind = connect('form-find', '/api/find', answer => {
   showAnswer('f', answer);
   fillTable($('f-map'), answer.map_columns || [], answer.map_rows || [], 1);
@@ -127,6 +144,7 @@ const runFind = connect('form-find', '/api/find', answer => {
   fillTable($('f-windows'), answer.window_columns || [], answer.window_rows || []);
 });
 
+// Show the selected Theoph subject's graph and the saved comparison results.
 const runMeasured = connect('form-measured', '/api/measured', answer => {
   showAnswer('m', answer);
   fillTable($('m-overall'), [], answer.overall || []);
@@ -135,6 +153,7 @@ const runMeasured = connect('form-measured', '/api/measured', answer => {
 });
 $('m-subject').addEventListener('change', runMeasured);
 
+// Use the same status legend on every tab that needs it.
 document.querySelectorAll('.legend').forEach(note => {
   note.innerHTML = LEGEND.map(([label, text]) => `<span class="chip ${STATUS[label]}">${label}</span> ${text}`).join(' &nbsp; ');
 });
@@ -142,6 +161,8 @@ document.querySelectorAll('.legend').forEach(note => {
 const tabs = [...document.querySelectorAll('[role=tab]')];
 const firstOpen = {patient: runPatient, schedule: runSchedule, compare: () => usePreset('split'),
                    find: runFind, measured: runMeasured};
+
+// Switch the visible panel, update the page address, and run its first calculation once.
 function openTab(name) {
   tabs.forEach(tab => {
     const open = tab.dataset.tab === name;
@@ -150,12 +171,14 @@ function openTab(name) {
   });
   document.querySelectorAll('.tab').forEach(panel => { panel.hidden = panel.id !== 'tab-' + name; });
   history.replaceState(null, '', '#' + name);
-  if (firstOpen[name]) {      // each calculation runs once by itself the first time its tab opens
+  if (firstOpen[name]) {
     firstOpen[name]();
     delete firstOpen[name];
   }
 }
 tabs.forEach(tab => tab.addEventListener('click', () => openTab(tab.dataset.tab)));
+
+// Let the arrow keys move focus and selection through the tab bar.
 $('tabs').addEventListener('keydown', event => {
   const move = {ArrowRight: 1, ArrowLeft: -1}[event.key];
   if (!move) return;
@@ -163,8 +186,11 @@ $('tabs').addEventListener('keydown', event => {
   next.focus();
   openTab(next.dataset.tab);
 });
+
+// Restore the tab named in the address when the page reloads.
 openTab(tabs.some(tab => '#' + tab.dataset.tab === location.hash) ? location.hash.slice(1) : 'patient');
 
+// Ask Python to stop the local server, then show the stopped message.
 $('stop').addEventListener('click', async () => {
   await fetch('/api/stop', {method: 'POST'}).catch(() => {});
   document.querySelector('main').innerHTML = '<h1>The calculator has stopped</h1>' +
