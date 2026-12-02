@@ -112,8 +112,8 @@ connect('form-schedule', '/api/schedule', answer => {
   fillTable($('s-values'), answer.value_columns || [], answer.value_rows || []);
 });
 
-// Prefill the baseline once. The HTML values stay blank so Reset clears the form.
-$('form-schedule').querySelectorAll('[data-initial-value]').forEach(field => {
+// Prefill the examples once. The HTML values stay blank so Reset clears the forms.
+document.querySelectorAll('form [data-initial-value]').forEach(field => {
   field.value = field.dataset.initialValue;
 });
 
@@ -136,8 +136,8 @@ const runCompare = connect('form-compare', '/api/compare', answer => {
   fillTable($('c-table'), columns, answer.rows || [], columns.length - 1);
 });
 
-// Fill the comparison form from a study preset, then run the comparison.
-function usePreset(name) {
+// Fill the comparison form from a study preset.
+function fillPreset(name) {
   const [span, rows] = PRESETS[name];
   for (let i = 0; i < 5; i++) {
     const [daily, doses, volume] = rows[i] || ['', 4, ''];
@@ -146,10 +146,13 @@ function usePreset(name) {
     compareForm.elements['volume' + i].value = volume;
   }
   $('c-span').value = span;
-  runCompare();
 }
+fillPreset('split');
 document.querySelectorAll('[data-preset]').forEach(button =>
-  button.addEventListener('click', () => usePreset(button.dataset.preset)));
+  button.addEventListener('click', () => {
+    fillPreset(button.dataset.preset);
+    runCompare();
+  }));
 
 // Show the initial status map, finer-step changes, and estimated dose windows.
 connect('form-find', '/api/find', answer => {

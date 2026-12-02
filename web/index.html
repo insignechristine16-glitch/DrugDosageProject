@@ -31,11 +31,11 @@
         <h2>Patient</h2>
         <form id="form-patient" autocomplete="off">
           <label for="age">Age (years)</label>
-          <input id="age" name="age" type="number" min="0" max="110" step="any" required>
+          <input id="age" name="age" type="number" min="0" max="110" step="any" data-initial-value="30" required>
           <label for="weight">Weight (kg)</label>
-          <input id="weight" name="weight" type="number" min="2" max="250" step="any" required>
+          <input id="weight" name="weight" type="number" min="2" max="250" step="any" data-initial-value="70" required>
           <label for="drug">Drug</label>
-          <select id="drug" name="drug" required>
+          <select id="drug" name="drug" data-initial-value="Handout drug" required>
             <option value="" selected disabled>Select a drug</option>
             __DRUGS__
           </select>
@@ -188,16 +188,16 @@
         <h2>Blood volume</h2>
         <form id="form-find" autocomplete="off">
           <label for="f-volume">Blood volume (L)</label>
-          <input id="f-volume" name="volume" type="number" min="0.05" max="200" step="any" required>
+          <input id="f-volume" name="volume" type="number" min="0.05" max="200" step="any" data-initial-value="4.60" required>
           <details>
             <summary>Daily totals to test</summary>
             <p class="note">Leave a field blank to use the study’s search settings.</p>
             <label for="f-first">Lowest (mg/day)</label>
-            <input id="f-first" name="first" type="number" min="1" max="1000000" step="any">
+            <input id="f-first" name="first" type="number" min="1" max="1000000" step="any" data-initial-value="6000">
             <label for="f-last">Highest (mg/day)</label>
-            <input id="f-last" name="last" type="number" min="1" max="1000000" step="any">
+            <input id="f-last" name="last" type="number" min="1" max="1000000" step="any" data-initial-value="18000">
             <label for="f-step">Step (mg/day)</label>
-            <input id="f-step" name="step" type="number" min="1" max="1000000" step="any">
+            <input id="f-step" name="step" type="number" min="1" max="1000000" step="any" data-initial-value="500">
           </details>
           <div class="form-actions">
             <button class="go" type="submit">Test all schedules</button>
@@ -240,7 +240,7 @@
         <h2>Person</h2>
         <form id="form-measured" autocomplete="off">
           <label for="m-subject">Person in the dataset</label>
-          <select id="m-subject" name="subject" required>
+          <select id="m-subject" name="subject" data-initial-value="1" required>
             <option value="" selected disabled>Select a person</option>
             __SUBJECTS__
           </select>
