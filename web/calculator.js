@@ -92,6 +92,7 @@ function connect(formId, path, show) {
     button.disabled = false;
     button.textContent = label;
     show({found: true, headline: ''});
+    form.closest('.tab').querySelectorAll('details[open]').forEach(details => { details.open = false; });
   });
   return run;
 }
@@ -192,6 +193,12 @@ $('tabs').addEventListener('keydown', event => {
 
 // Restore the tab named in the address when the page reloads.
 openTab(tabs.some(tab => '#' + tab.dataset.tab === location.hash) ? location.hash.slice(1) : 'patient');
+
+// Return to the top of the read-only report and keep Study results selected.
+$('reset-study-view').addEventListener('click', () => {
+  document.querySelector('[data-tab="results"]').focus({preventScroll: true});
+  window.scrollTo(0, 0);
+});
 
 // Ask Python to stop the local server, then show the stopped message.
 $('stop').addEventListener('click', async () => {

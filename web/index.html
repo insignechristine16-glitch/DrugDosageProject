@@ -39,7 +39,10 @@
             <option value="" selected disabled>Select a drug</option>
             __DRUGS__
           </select>
-          <button class="go" type="submit">Calculate dosage</button>
+          <div class="form-actions">
+            <button class="go" type="submit">Calculate dosage</button>
+            <button class="quiet" type="reset">Reset</button>
+          </div>
         </form>
         <div class="result" aria-live="polite">
           <h2>Recommended dosage</h2>
@@ -92,7 +95,10 @@
             <label for="s-high">Toxic level (mg/L)</label>
             <input id="s-high" name="high" type="number" min="0.001" max="1000000" step="any">
           </details>
-          <button class="go" type="submit">Run schedule</button>
+          <div class="form-actions">
+            <button class="go" type="submit">Run schedule</button>
+            <button class="quiet" type="reset">Reset</button>
+          </div>
         </form>
       </section>
       <section class="card">
@@ -154,7 +160,7 @@
             <option value="72">First 72 hours</option>
             <option value="168">The whole week</option>
           </select>
-          <div class="compare-actions">
+          <div class="form-actions">
             <button class="go" type="submit">Compare</button>
             <button class="quiet" type="reset">Reset</button>
           </div>
@@ -193,7 +199,10 @@
             <label for="f-step">Step (mg/day)</label>
             <input id="f-step" name="step" type="number" min="1" max="1000000" step="any">
           </details>
-          <button class="go" type="submit">Test all schedules</button>
+          <div class="form-actions">
+            <button class="go" type="submit">Test all schedules</button>
+            <button class="quiet" type="reset">Reset</button>
+          </div>
         </form>
       </section>
       <section class="card">
@@ -235,7 +244,10 @@
             <option value="" selected disabled>Select a person</option>
             __SUBJECTS__
           </select>
-          <button class="go" type="submit">Compare with the model</button>
+          <div class="form-actions">
+            <button class="go" type="submit">Compare with the model</button>
+            <button class="quiet" type="reset">Reset</button>
+          </div>
         </form>
         <div class="result" aria-live="polite">
           <h2>This person</h2>
@@ -276,6 +288,9 @@
     <section class="card below">
       <h2>Study graphs (saved in the results folder)</h2>
       <div class="graphs">__GRAPHS__</div>
+      <div class="form-actions">
+        <button class="quiet" id="reset-study-view" type="button">Reset view</button>
+      </div>
     </section>
   </section>
 
