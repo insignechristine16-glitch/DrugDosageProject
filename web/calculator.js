@@ -112,6 +112,11 @@ connect('form-schedule', '/api/schedule', answer => {
   fillTable($('s-values'), answer.value_columns || [], answer.value_rows || []);
 });
 
+// Prefill the baseline once. The HTML values stay blank so Reset clears the form.
+$('form-schedule').querySelectorAll('[data-initial-value]').forEach(field => {
+  field.value = field.dataset.initialValue;
+});
+
 // Make five comparison rows from one HTML template, with a unique index for each row.
 const compareForm = $('form-compare');
 for (let i = 0; i < 5; i++) {

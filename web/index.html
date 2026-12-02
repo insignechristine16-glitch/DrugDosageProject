@@ -65,16 +65,16 @@
         <h2>Schedule</h2>
         <form id="form-schedule" autocomplete="off">
           <label for="s-daily">Daily dose (mg/day)</label>
-          <input id="s-daily" name="daily" type="number" min="1" max="1000000" step="any" required>
+          <input id="s-daily" name="daily" type="number" min="1" max="1000000" step="any" data-initial-value="6000" required>
           <label for="s-doses">Doses per day</label>
-          <select id="s-doses" name="doses" required>
+          <select id="s-doses" name="doses" data-initial-value="1" required>
             <option value="" selected disabled>Select a frequency</option>
             __DOSES__
           </select>
           <label for="s-volume">Blood volume (L)</label>
-          <input id="s-volume" name="volume" type="number" min="0.05" max="200" step="any" required>
+          <input id="s-volume" name="volume" type="number" min="0.05" max="200" step="any" data-initial-value="4.60" required>
           <label for="s-hours">Run length</label>
-          <select id="s-hours" name="hours" required>
+          <select id="s-hours" name="hours" data-initial-value="48" required>
             <option value="" selected disabled>Select a run length</option>
             <option value="48">48 hours (handout baseline)</option>
             <option value="72">72 hours</option>
@@ -85,15 +85,15 @@
             <summary>Drug values (handout defaults)</summary>
             <p class="note">Leave a field blank to use the handout value.</p>
             <label for="s-ka">Absorption rate (per hour)</label>
-            <input id="s-ka" name="ka" type="number" min="0.01" max="20" step="any">
+            <input id="s-ka" name="ka" type="number" min="0.01" max="20" step="any" data-initial-value="0.25">
             <label for="s-half">Half-life (hours)</label>
-            <input id="s-half" name="half_life" type="number" min="0.1" max="200" step="any">
+            <input id="s-half" name="half_life" type="number" min="0.1" max="200" step="any" data-initial-value="6">
             <label for="s-bio">Bioavailability (0 to 1)</label>
-            <input id="s-bio" name="bioavailability" type="number" min="0.01" max="1" step="any">
+            <input id="s-bio" name="bioavailability" type="number" min="0.01" max="1" step="any" data-initial-value="1.0">
             <label for="s-low">Medicinal level (mg/L)</label>
-            <input id="s-low" name="low" type="number" min="0.001" max="100000" step="any">
+            <input id="s-low" name="low" type="number" min="0.001" max="100000" step="any" data-initial-value="800">
             <label for="s-high">Toxic level (mg/L)</label>
-            <input id="s-high" name="high" type="number" min="0.001" max="1000000" step="any">
+            <input id="s-high" name="high" type="number" min="0.001" max="1000000" step="any" data-initial-value="1000">
           </details>
           <div class="form-actions">
             <button class="go" type="submit">Run schedule</button>
