@@ -76,7 +76,9 @@ function connect(formId, path, show) {
     const runId = ++latestRun;
     button.disabled = true;
     button.textContent = 'Calculating...';
-    const answer = await ask(path, Object.fromEntries(new FormData(form)));
+    // Omit blank optional fields so the model applies its existing defaults.
+    const fields = [...new FormData(form)].filter(([, value]) => value !== '');
+    const answer = await ask(path, Object.fromEntries(fields));
     if (runId !== latestRun) return;
     show(answer);
     button.disabled = false;
@@ -87,10 +89,10 @@ function connect(formId, path, show) {
 }
 
 // Patient dosage shows the age-and-weight result using the shared answer layout.
-const runPatient = connect('form-patient', '/api/dose', answer => showAnswer('p', answer));
+connect('form-patient', '/api/dose', answer => showAnswer('p', answer));
 
 // Try a schedule adds a status badge, summary figures, and a table over time.
-const runSchedule = connect('form-schedule', '/api/schedule', answer => {
+connect('form-schedule', '/api/schedule', answer => {
   showAnswer('s', answer);
   const chip = $('s-status');
   chip.textContent = answer.status || '';
@@ -136,7 +138,7 @@ document.querySelectorAll('[data-preset]').forEach(button =>
   button.addEventListener('click', () => usePreset(button.dataset.preset)));
 
 // Show the initial status map, finer-step changes, and estimated dose windows.
-const runFind = connect('form-find', '/api/find', answer => {
+connect('form-find', '/api/find', answer => {
   showAnswer('f', answer);
   fillTable($('f-map'), answer.map_columns || [], answer.map_rows || [], 1);
   $('f-refinement-note').textContent = answer.refinement_note || '';
@@ -159,10 +161,7 @@ document.querySelectorAll('.legend').forEach(note => {
 });
 
 const tabs = [...document.querySelectorAll('[role=tab]')];
-const firstOpen = {patient: runPatient, schedule: runSchedule, compare: () => usePreset('split'),
-                   find: runFind, measured: runMeasured};
-
-// Switch the visible panel, update the page address, and run its first calculation once.
+// Switch the visible panel and update the page address.
 function openTab(name) {
   tabs.forEach(tab => {
     const open = tab.dataset.tab === name;
@@ -171,10 +170,6 @@ function openTab(name) {
   });
   document.querySelectorAll('.tab').forEach(panel => { panel.hidden = panel.id !== 'tab-' + name; });
   history.replaceState(null, '', '#' + name);
-  if (firstOpen[name]) {
-    firstOpen[name]();
-    delete firstOpen[name];
-  }
 }
 tabs.forEach(tab => tab.addEventListener('click', () => openTab(tab.dataset.tab)));
 

@@ -29,18 +29,21 @@
     <div class="top">
       <section class="card">
         <h2>Patient</h2>
-        <form id="form-patient">
+        <form id="form-patient" autocomplete="off">
           <label for="age">Age (years)</label>
-          <input id="age" name="age" type="number" min="0" max="110" step="any" value="30" required>
+          <input id="age" name="age" type="number" min="0" max="110" step="any" required>
           <label for="weight">Weight (kg)</label>
-          <input id="weight" name="weight" type="number" min="2" max="250" step="any" value="70" required>
+          <input id="weight" name="weight" type="number" min="2" max="250" step="any" required>
           <label for="drug">Drug</label>
-          <select id="drug" name="drug">__DRUGS__</select>
+          <select id="drug" name="drug" required>
+            <option value="" selected disabled>Select a drug</option>
+            __DRUGS__
+          </select>
           <button class="go" type="submit">Calculate dosage</button>
         </form>
         <div class="result" aria-live="polite">
           <h2>Recommended dosage</h2>
-          <p class="headline" id="p-headline">Calculating...</p>
+          <p class="headline" id="p-headline"></p>
           <ul class="points" id="p-details"></ul>
         </div>
       </section>
@@ -53,20 +56,23 @@
 
   <!-- Try a schedule shows one run, including concentration and drug amounts. -->
   <section class="tab" id="tab-schedule" role="tabpanel" hidden>
-    <p class="intro"><strong>RQ1.</strong> Enter any schedule and see how the drug level behaves. The starting values
-      are the handout's baseline: 6,000 mg once a day at 4.60 L for 48 hours.</p>
+    <p class="intro"><strong>RQ1.</strong> Enter a schedule and see how the drug level changes over time.</p>
     <div class="top">
       <section class="card">
         <h2>Schedule</h2>
-        <form id="form-schedule">
+        <form id="form-schedule" autocomplete="off">
           <label for="s-daily">Daily dose (mg/day)</label>
-          <input id="s-daily" name="daily" type="number" min="1" max="1000000" step="any" value="6000" required>
+          <input id="s-daily" name="daily" type="number" min="1" max="1000000" step="any" required>
           <label for="s-doses">Doses per day</label>
-          <select id="s-doses" name="doses">__DOSES__</select>
+          <select id="s-doses" name="doses" required>
+            <option value="" selected disabled>Select a frequency</option>
+            __DOSES__
+          </select>
           <label for="s-volume">Blood volume (L)</label>
-          <input id="s-volume" name="volume" type="number" min="0.05" max="200" step="any" value="4.60" required>
+          <input id="s-volume" name="volume" type="number" min="0.05" max="200" step="any" required>
           <label for="s-hours">Run length</label>
-          <select id="s-hours" name="hours">
+          <select id="s-hours" name="hours" required>
+            <option value="" selected disabled>Select a run length</option>
             <option value="48">48 hours (handout baseline)</option>
             <option value="72">72 hours</option>
             <option value="168">1 week</option>
@@ -74,16 +80,17 @@
           </select>
           <details>
             <summary>Drug values (handout defaults)</summary>
+            <p class="note">Leave a field blank to use the handout value.</p>
             <label for="s-ka">Absorption rate (per hour)</label>
-            <input id="s-ka" name="ka" type="number" min="0.01" max="20" step="any" value="0.25" required>
+            <input id="s-ka" name="ka" type="number" min="0.01" max="20" step="any">
             <label for="s-half">Half-life (hours)</label>
-            <input id="s-half" name="half_life" type="number" min="0.1" max="200" step="any" value="6" required>
+            <input id="s-half" name="half_life" type="number" min="0.1" max="200" step="any">
             <label for="s-bio">Bioavailability (0 to 1)</label>
-            <input id="s-bio" name="bioavailability" type="number" min="0.01" max="1" step="any" value="1" required>
+            <input id="s-bio" name="bioavailability" type="number" min="0.01" max="1" step="any">
             <label for="s-low">Medicinal level (mg/L)</label>
-            <input id="s-low" name="low" type="number" min="0.001" max="100000" step="any" value="800" required>
+            <input id="s-low" name="low" type="number" min="0.001" max="100000" step="any">
             <label for="s-high">Toxic level (mg/L)</label>
-            <input id="s-high" name="high" type="number" min="0.001" max="1000000" step="any" value="1000" required>
+            <input id="s-high" name="high" type="number" min="0.001" max="1000000" step="any">
           </details>
           <button class="go" type="submit">Run schedule</button>
         </form>
@@ -91,7 +98,7 @@
       <section class="card">
         <div aria-live="polite">
           <h2>Result <span class="chip" id="s-status"></span></h2>
-          <p class="headline" id="s-headline">Calculating...</p>
+          <p class="headline" id="s-headline"></p>
           <ul class="points" id="s-details"></ul>
         </div>
         <h2 class="gap">Drug level and drug amounts over time</h2>
@@ -121,7 +128,7 @@
           <button class="quiet" type="button" data-preset="volumes">Same schedule, three blood volumes</button>
         </div>
         <h2>Schedules</h2>
-        <form id="form-compare">
+        <form id="form-compare" autocomplete="off">
           <table class="rows">
             <thead><tr><th></th><th>mg/day</th><th>Doses/day</th><th>Volume (L)</th></tr></thead>
             <tbody id="c-rows"></tbody>
@@ -131,12 +138,18 @@
             <tr>
               <td></td>
               <td><input name="daily" type="number" min="1" max="1000000" step="any" data-label="daily dose"></td>
-              <td><select name="doses" data-label="doses per day">__DOSES__</select></td>
+              <td>
+                <select name="doses" data-label="doses per day">
+                  <option value="" selected disabled>Select</option>
+                  __DOSES__
+                </select>
+              </td>
               <td><input name="volume" type="number" min="0.05" max="200" step="any" data-label="blood volume"></td>
             </tr>
           </template>
           <label for="c-span">Graph shows</label>
-          <select id="c-span" name="span">
+          <select id="c-span" name="span" required>
+            <option value="" selected disabled>Select a graph length</option>
             <option value="48">First 48 hours</option>
             <option value="72">First 72 hours</option>
             <option value="168">The whole week</option>
@@ -146,7 +159,7 @@
       </section>
       <section class="card">
         <h2>Drug level over time</h2>
-        <p class="headline" id="c-headline">Calculating...</p>
+        <p class="headline" id="c-headline"></p>
         <ul class="points" id="c-details"></ul>
         <img id="c-graph" alt="Drug concentration over time for each schedule" hidden>
       </section>
@@ -164,17 +177,18 @@
     <div class="top">
       <section class="card">
         <h2>Blood volume</h2>
-        <form id="form-find">
+        <form id="form-find" autocomplete="off">
           <label for="f-volume">Blood volume (L)</label>
-          <input id="f-volume" name="volume" type="number" min="0.05" max="200" step="any" value="4.60" required>
+          <input id="f-volume" name="volume" type="number" min="0.05" max="200" step="any" required>
           <details>
             <summary>Daily totals to test</summary>
+            <p class="note">Leave a field blank to use the study’s search settings.</p>
             <label for="f-first">Lowest (mg/day)</label>
-            <input id="f-first" name="first" type="number" min="1" max="1000000" step="any" value="6000" required>
+            <input id="f-first" name="first" type="number" min="1" max="1000000" step="any">
             <label for="f-last">Highest (mg/day)</label>
-            <input id="f-last" name="last" type="number" min="1" max="1000000" step="any" value="18000" required>
+            <input id="f-last" name="last" type="number" min="1" max="1000000" step="any">
             <label for="f-step">Step (mg/day)</label>
-            <input id="f-step" name="step" type="number" min="1" max="1000000" step="any" value="500" required>
+            <input id="f-step" name="step" type="number" min="1" max="1000000" step="any">
           </details>
           <button class="go" type="submit">Test all schedules</button>
         </form>
@@ -182,7 +196,7 @@
       <section class="card">
         <div aria-live="polite">
           <h2>Fewest doses that work</h2>
-          <p class="headline" id="f-headline">Calculating...</p>
+          <p class="headline" id="f-headline"></p>
           <ul class="points" id="f-details"></ul>
         </div>
         <h2 class="gap">Selected schedules over one week</h2>
@@ -212,14 +226,17 @@
     <div class="top">
       <section class="card">
         <h2>Person</h2>
-        <form id="form-measured">
+        <form id="form-measured" autocomplete="off">
           <label for="m-subject">Person in the dataset</label>
-          <select id="m-subject" name="subject">__SUBJECTS__</select>
+          <select id="m-subject" name="subject" required>
+            <option value="" selected disabled>Select a person</option>
+            __SUBJECTS__
+          </select>
           <button class="go" type="submit">Compare with the model</button>
         </form>
         <div class="result" aria-live="polite">
           <h2>This person</h2>
-          <p class="headline" id="m-headline">Calculating...</p>
+          <p class="headline" id="m-headline"></p>
           <ul class="points" id="m-details"></ul>
         </div>
       </section>
