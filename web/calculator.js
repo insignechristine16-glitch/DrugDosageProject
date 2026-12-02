@@ -64,6 +64,7 @@ function showAnswer(prefix, answer) {
   const graph = $(prefix + '-graph');
   graph.hidden = !answer.graph;
   if (answer.graph) graph.src = 'data:image/png;base64,' + answer.graph;
+  else graph.removeAttribute('src');
 }
 
 // Connect a form to its Python endpoint and return a function that can also run it on demand.
@@ -85,6 +86,13 @@ function connect(formId, path, show) {
     button.textContent = label;
   };
   form.addEventListener('submit', run);
+  // Reset also invalidates a pending result so it cannot restore the cleared output.
+  form.addEventListener('reset', () => {
+    latestRun += 1;
+    button.disabled = false;
+    button.textContent = label;
+    show({found: true, headline: ''});
+  });
   return run;
 }
 
