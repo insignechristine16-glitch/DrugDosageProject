@@ -1,0 +1,106 @@
+{
+  "dataset": {
+    "title": "Theoph: Pharmacokinetics of Theophylline",
+    "source_url": "https://svn.r-project.org/R/trunk/src/library/datasets/data/Theoph.R",
+    "documentation_url": "https://stat.ethz.ch/R-manual/R-devel/library/datasets/html/Theoph.html",
+    "retrieved_date_philippines": "2026-11-03",
+    "raw_source_sha256": "36fafc4b23e7551bb596a7068b391cddc9d6aa725738d43c011bdbf3e60e7bdb",
+    "csv_sha256": "b9d2bbfb2485a21db2b33e0b53ee0266742828ad809b5cf83014fcb8d70e4738",
+    "rows": 132,
+    "subjects": 12,
+    "observations_per_subject": 11,
+    "units": {
+      "Subject": "published identifier",
+      "Wt": "kg",
+      "Dose": "mg/kg",
+      "Time": "hours",
+      "conc": "mg/L"
+    },
+    "provenance": "R datasets package; Boeckmann, Sheiner and Beal (1994), NONMEM Users Guide Part V; study attributed to Robert Upton.",
+    "conversion": "Parsed numeric vectors and decoded ordered-factor labels. No observations changed or removed.",
+    "limitations": "The R dataset does not provide age, height, ideal body weight, smoking status, individual rate constants or a full original study protocol."
+  },
+  "label_url": "https://dailymed.nlm.nih.gov/dailymed/fda/fdaDrugXsl.cfm?setid=1b685384-5d96-46fa-b93b-e96538a2cfe7",
+  "label_revision": "2026-02-06",
+  "parameters": [
+    {
+      "Parameter": "Half-life",
+      "Value": 8.7,
+      "Unit": "h",
+      "Basis": "Label Table I: mean for otherwise healthy nonsmoking asthmatic adults; Theoph population details are unavailable."
+    },
+    {
+      "Parameter": "Distribution volume per kg",
+      "Value": 0.45,
+      "Unit": "L/kg",
+      "Basis": "Label Distribution: ideal body weight. Observed weight is used as a proxy because ideal weight is unavailable."
+    },
+    {
+      "Parameter": "Time to peak",
+      "Value": 1.5,
+      "Unit": "h",
+      "Basis": "Assumed midpoint of the label interval 1-2 h, not a measured Theoph parameter."
+    },
+    {
+      "Parameter": "Absorption rate",
+      "Value": 2.3301983019366164,
+      "Unit": "1/h",
+      "Basis": "Derived from the assumed peak time and label half-life; not fitted to Theoph."
+    },
+    {
+      "Parameter": "Bioavailability",
+      "Value": 1.0,
+      "Unit": "fraction",
+      "Basis": "Model approximation to label complete absorption and no appreciable first-pass loss."
+    },
+    {
+      "Parameter": "Numerical time step",
+      "Value": 0.001,
+      "Unit": "h",
+      "Basis": "Smaller Euler step for faster theophylline absorption; checked again at 0.0005 h. Handout experiments keep 0.01 h."
+    },
+    {
+      "Parameter": "Dose for each subject",
+      "Value": "Dose x Wt",
+      "Unit": "mg",
+      "Basis": "Use each recorded mg/kg dose and weight; give it only once."
+    },
+    {
+      "Parameter": "Initial serum concentration",
+      "Value": "Measured at Time = 0",
+      "Unit": "mg/L",
+      "Basis": "Observed initial condition, decayed as C0 exp(-ke t); baseline is not fitted."
+    }
+  ],
+  "metrics": [
+    {
+      "Evaluation": "Post-dose observations (primary)",
+      "N": 120,
+      "MAE (mg/L)": 1.3661877852977118,
+      "RMSE (mg/L)": 1.8606570914809468,
+      "Mean bias (mg/L)": 0.8104811231384654,
+      "R squared (descriptive)": 0.4561606007454685
+    },
+    {
+      "Evaluation": "All observations (includes supplied initial conditions)",
+      "N": 132,
+      "MAE (mg/L)": 1.2419888957251926,
+      "RMSE (mg/L)": 1.7740669281415966,
+      "Mean bias (mg/L)": 0.7368010210349686,
+      "R squared (descriptive)": 0.6142637123187025
+    }
+  ],
+  "max_sampled_difference_dt_0_001_vs_0_0005_mg_L": 0.0051675649347942,
+  "max_sampled_euler_error_vs_exact_mg_L": 0.0056523311346783345,
+  "parameter_fitting": "None; all 12 subjects evaluated with the same fixed label parameters.",
+  "interpretation": "External comparison with real data, not proof of clinical validity or individualized dosage accuracy.",
+  "limitations": [
+    "Individual age, smoking status and ideal body weight are not supplied.",
+    "The dataset documentation does not identify the oral formulation; the reference label describes immediate-release absorption.",
+    "Adult population mean half-life is an approximation for these subjects.",
+    "Tmax = 1.5 h is an assumed midpoint of a published interval.",
+    "Observed weight substitutes for the label ideal body weight.",
+    "Single-dose measurements do not validate repeating-dose schedules or pediatric predictions.",
+    "The source records serum concentrations; no serum/plasma conversion factor is estimated."
+  ]
+}

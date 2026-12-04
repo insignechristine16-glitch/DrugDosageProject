@@ -1,0 +1,303 @@
+<!doctype html>
+<!-- Calculator page template. Python fills the placeholder values before serving the page. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drug Dosage Calculator</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./web/calculator.css">
+<script src="./web/calculator.js" defer></script>
+</head>
+<body>
+<main data-reference="[11500, 4]">
+  <h1>Drug Dosage Calculator</h1>
+  <p class="note" id="runtime-status" role="status">Loading the Python calculator…</p>
+  <!-- Each tab button points to the matching panel below. -->
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Calculations">
+    <button role="tab" type="button" data-tab="patient">Patient dosage</button>
+    <button role="tab" type="button" data-tab="schedule">Try a schedule</button>
+    <button role="tab" type="button" data-tab="compare">Compare schedules</button>
+    <button role="tab" type="button" data-tab="find">Find schedules</button>
+    <button role="tab" type="button" data-tab="measured">Measured data</button>
+    <button role="tab" type="button" data-tab="results">Study results</button>
+  </nav>
+
+  <!-- Patient dosage estimates a model schedule from age and weight. -->
+  <section class="tab" id="tab-patient" role="tabpanel">
+    <p class="intro"><strong>RQ5.</strong> Enter a patient's age and weight to find the dose that keeps the drug between
+      its medicinal and toxic levels. The handout drug is hypothetical, so this is a model result, not a prescription.</p>
+    <div class="top">
+      <section class="card">
+        <h2>Patient</h2>
+        <form id="form-patient" autocomplete="off">
+          <label for="age">Age (years)</label>
+          <input id="age" name="age" type="number" min="0" max="110" step="any" data-initial-value="30" required>
+          <label for="weight">Weight (kg)</label>
+          <input id="weight" name="weight" type="number" min="2" max="250" step="any" data-initial-value="70" required>
+          <label for="drug">Drug</label>
+          <select id="drug" name="drug" data-initial-value="Handout drug" required>
+            <option value="" selected disabled>Select a drug</option>
+            <option>Handout drug</option>
+          </select>
+          <div class="form-actions">
+            <button class="go" type="submit">Calculate dosage</button>
+            <button class="quiet" type="reset">Reset</button>
+          </div>
+        </form>
+        <div class="result" aria-live="polite">
+          <h2>Recommended dosage</h2>
+          <p class="headline" id="p-headline"></p>
+          <ul class="points" id="p-details"></ul>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Drug level over time</h2>
+        <img id="p-graph" alt="Drug concentration over time for the recommended dosage" hidden>
+      </section>
+    </div>
+  </section>
+
+  <!-- Try a schedule shows one run, including concentration and drug amounts. -->
+  <section class="tab" id="tab-schedule" role="tabpanel" hidden>
+    <p class="intro"><strong>RQ1.</strong> Enter a schedule and see how the drug level changes over time.</p>
+    <div class="top">
+      <section class="card">
+        <h2>Schedule</h2>
+        <form id="form-schedule" autocomplete="off">
+          <label for="s-daily">Daily dose (mg/day)</label>
+          <input id="s-daily" name="daily" type="number" min="1" max="1000000" step="any" data-initial-value="6000" required>
+          <label for="s-doses">Doses per day</label>
+          <select id="s-doses" name="doses" data-initial-value="1" required>
+            <option value="" selected disabled>Select a frequency</option>
+            <option>1</option><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option><option>12</option><option>24</option>
+          </select>
+          <label for="s-volume">Blood volume (L)</label>
+          <input id="s-volume" name="volume" type="number" min="0.05" max="200" step="any" data-initial-value="4.60" required>
+          <label for="s-hours">Run length</label>
+          <select id="s-hours" name="hours" data-initial-value="48" required>
+            <option value="" selected disabled>Select a run length</option>
+            <option value="48">48 hours (handout baseline)</option>
+            <option value="72">72 hours</option>
+            <option value="168">1 week</option>
+            <option value="336">2 weeks</option>
+          </select>
+          <details>
+            <summary>Drug values (handout defaults)</summary>
+            <p class="note">Leave a field blank to use the handout value.</p>
+            <label for="s-ka">Absorption rate (per hour)</label>
+            <input id="s-ka" name="ka" type="number" min="0.01" max="20" step="any" data-initial-value="0.25">
+            <label for="s-half">Half-life (hours)</label>
+            <input id="s-half" name="half_life" type="number" min="0.1" max="200" step="any" data-initial-value="6">
+            <label for="s-bio">Bioavailability (0 to 1)</label>
+            <input id="s-bio" name="bioavailability" type="number" min="0.01" max="1" step="any" data-initial-value="1.0">
+            <label for="s-low">Medicinal level (mg/L)</label>
+            <input id="s-low" name="low" type="number" min="0.001" max="100000" step="any" data-initial-value="800">
+            <label for="s-high">Toxic level (mg/L)</label>
+            <input id="s-high" name="high" type="number" min="0.001" max="1000000" step="any" data-initial-value="1000">
+          </details>
+          <div class="form-actions">
+            <button class="go" type="submit">Run schedule</button>
+            <button class="quiet" type="reset">Reset</button>
+          </div>
+        </form>
+      </section>
+      <section class="card">
+        <div aria-live="polite">
+          <h2>Result <span class="chip" id="s-status"></span></h2>
+          <p class="headline" id="s-headline"></p>
+          <ul class="points" id="s-details"></ul>
+        </div>
+        <h2 class="gap">Drug level and drug amounts over time</h2>
+        <img id="s-graph" alt="Drug concentration and the amount in each part of the model over time" hidden>
+      </section>
+    </div>
+    <section class="card below">
+      <h2>The numbers</h2>
+      <table class="facts" id="s-facts"></table>
+      <details>
+        <summary id="s-values-title">Values over time</summary>
+        <div class="wide"><table id="s-values"></table></div>
+      </details>
+    </section>
+  </section>
+
+  <!-- Compare schedules puts up to five runs on the same graph. -->
+  <section class="tab" id="tab-compare" role="tabpanel" hidden>
+    <p class="intro"><strong>RQ2 and RQ4.</strong> Put up to five schedules side by side. Each one runs for a week,
+      like the study's tables. Leave a row's daily dose empty to skip it.</p>
+    <div class="top">
+      <section class="card">
+        <h2>Start from an experiment in the study</h2>
+        <div class="presets">
+          <button class="quiet" type="button" data-preset="split">Same daily total, more doses</button>
+          <button class="quiet" type="button" data-preset="totals">Larger daily totals</button>
+          <button class="quiet" type="button" data-preset="volumes">Same schedule, three blood volumes</button>
+        </div>
+        <h2>Schedules</h2>
+        <form id="form-compare" autocomplete="off">
+          <table class="rows">
+            <thead><tr><th></th><th>mg/day</th><th>Doses/day</th><th>Volume (L)</th></tr></thead>
+            <tbody id="c-rows"></tbody>
+          </table>
+          <!-- JavaScript copies this row for each comparison slot. -->
+          <template id="c-row-template">
+            <tr>
+              <td></td>
+              <td><input name="daily" type="number" min="1" max="1000000" step="any" data-label="daily dose"></td>
+              <td>
+                <select name="doses" data-label="doses per day">
+                  <option value="" selected disabled>Select</option>
+                  <option>1</option><option>2</option><option>3</option><option>4</option><option>6</option><option>8</option><option>12</option><option>24</option>
+                </select>
+              </td>
+              <td><input name="volume" type="number" min="0.05" max="200" step="any" data-label="blood volume"></td>
+            </tr>
+          </template>
+          <label for="c-span">Graph shows</label>
+          <select id="c-span" name="span" required>
+            <option value="" selected disabled>Select a graph length</option>
+            <option value="48">First 48 hours</option>
+            <option value="72">First 72 hours</option>
+            <option value="168">The whole week</option>
+          </select>
+          <div class="form-actions">
+            <button class="go" type="submit">Compare</button>
+            <button class="quiet" type="reset">Reset</button>
+          </div>
+        </form>
+      </section>
+      <section class="card">
+        <h2>Drug level over time</h2>
+        <p class="headline" id="c-headline"></p>
+        <ul class="points" id="c-details"></ul>
+        <img id="c-graph" alt="Drug concentration over time for each schedule" hidden>
+      </section>
+    </div>
+    <section class="card below">
+      <h2>Last repeating cycle of each schedule</h2>
+      <div class="wide"><table id="c-table"></table></div>
+      <p class="note legend"></p>
+    </section>
+  </section>
+
+  <!-- Find schedules shows the tested combinations and the finer-step rechecks. -->
+  <section class="tab" id="tab-find" role="tabpanel" hidden>
+    <p class="intro"><strong>RQ3 and RQ4.</strong> Test daily totals and dosing frequencies at one blood volume.</p>
+    <div class="top">
+      <section class="card">
+        <h2>Blood volume</h2>
+        <form id="form-find" autocomplete="off">
+          <label for="f-volume">Blood volume (L)</label>
+          <input id="f-volume" name="volume" type="number" min="0.05" max="200" step="any" data-initial-value="4.60" required>
+          <details>
+            <summary>Daily totals to test</summary>
+            <p class="note">Leave a field blank to use the study’s search settings.</p>
+            <label for="f-first">Lowest (mg/day)</label>
+            <input id="f-first" name="first" type="number" min="1" max="1000000" step="any" data-initial-value="6000">
+            <label for="f-last">Highest (mg/day)</label>
+            <input id="f-last" name="last" type="number" min="1" max="1000000" step="any" data-initial-value="18000">
+            <label for="f-step">Step (mg/day)</label>
+            <input id="f-step" name="step" type="number" min="1" max="1000000" step="any" data-initial-value="500">
+          </details>
+          <div class="form-actions">
+            <button class="go" type="submit">Test all schedules</button>
+            <button class="quiet" type="reset">Reset</button>
+          </div>
+        </form>
+      </section>
+      <section class="card">
+        <div aria-live="polite">
+          <h2>Fewest doses that work</h2>
+          <p class="headline" id="f-headline"></p>
+          <ul class="points" id="f-details"></ul>
+        </div>
+        <h2 class="gap">Selected schedules over one week</h2>
+        <img id="f-graph" alt="Drug concentration over one week for the selected schedules" hidden>
+      </section>
+    </div>
+    <section class="card below">
+      <h2>Status at the initial step of 0.01 h</h2>
+      <div class="wide"><table class="map" id="f-map"></table></div>
+      <p class="note legend"></p>
+      <h2 class="gap">Status changes at 0.005 h</h2>
+      <p class="note" id="f-refinement-note"></p>
+      <div class="wide"><table id="f-refinement"></table></div>
+    </section>
+    <section class="card below">
+      <h2>Estimated daily totals for the repeating cycle</h2>
+      <div class="wide"><table id="f-windows"></table></div>
+      <p class="note">Whole-mg estimates scale the Euler trough and peak from the 0.01 h run. The lower concentration
+        limit is inclusive and the upper limit is exclusive.</p>
+    </section>
+  </section>
+
+  <!-- Measured data compares a predicted curve with observed Theoph samples. -->
+  <section class="tab" id="tab-measured" role="tabpanel" hidden>
+    <p class="intro"><strong>RQ6.</strong> Compare the model with real theophylline measurements from 12 people after one
+      dose. The model uses fixed published values, with nothing fitted to these measurements.</p>
+    <div class="top">
+      <section class="card">
+        <h2>Person</h2>
+        <form id="form-measured" autocomplete="off">
+          <label for="m-subject">Person in the dataset</label>
+          <select id="m-subject" name="subject" data-initial-value="1" required>
+            <option value="" selected disabled>Select a person</option>
+            <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option>
+          </select>
+          <div class="form-actions">
+            <button class="go" type="submit">Compare with the model</button>
+            <button class="quiet" type="reset">Reset</button>
+          </div>
+        </form>
+        <div class="result" aria-live="polite">
+          <h2>This person</h2>
+          <p class="headline" id="m-headline"></p>
+          <ul class="points" id="m-details"></ul>
+        </div>
+      </section>
+      <section class="card">
+        <h2>Measured points and model curve</h2>
+        <img id="m-graph" alt="Measured concentrations and the model curve for this person" hidden>
+      </section>
+    </div>
+    <section class="card below">
+      <h2>All 12 people, 120 samples after the dose</h2>
+      <table class="facts" id="m-overall"></table>
+      <details>
+        <summary>This person's samples</summary>
+        <div class="wide"><table id="m-samples"></table></div>
+      </details>
+      <details>
+        <summary>Errors for each person</summary>
+        <div class="wide"><table id="m-people"></table></div>
+      </details>
+    </section>
+  </section>
+
+  <!-- Study results displays the findings, checks, and graph links filled in by Python. -->
+  <section class="tab" id="tab-results" role="tabpanel" hidden>
+    <section class="card below">
+      <h2>Summary of findings</h2>
+      <ul class="points"><li><strong>RQ1</strong> 6000 mg once a day peaks at 751.0 mg/L (29.31 h) and never reaches 800 mg/L in 48 h. After a week it repeats between 155.4 and 756.5 mg/L: the baseline dosage is too low.</li><li><strong>RQ2</strong> Splitting 6000 mg/day into more doses keeps the average near 470 mg/L but narrows the swing (peak/trough 4.87 at 1 dose/day, 1.06 at 6 doses/day). A larger daily total multiplies trough and peak by the same factor.</li><li><strong>RQ3</strong> The limits allow peak/trough &lt; 1.25, which the 1- and 2-dose cycles exceed. At 4.60 L, the estimated Euler window for 3 doses/day is 11,846 - 11,854 mg/day (Table 14), too narrow for the tested grid. At 4.60 L the fewest tested doses with the repeating cycle in range: 11,500 mg/day as 4 doses/day. In range from first entry onward: 12,000 mg/day as 6 doses/day.</li><li><strong>RQ4</strong> At 4 doses/day the tested totals that work grow with blood volume (3.68 L: 9,000 - 9,500 mg/day; 4.60 L: 11,500 - 12,000 mg/day; 5.52 L: 13,500 - 14,500 mg/day). The 4.60 L schedule is &#x27;high&#x27; at 3.68 L and &#x27;low&#x27; at 5.52 L, so the dosage must follow blood volume.</li><li><strong>Option 3</strong> With blood volume = 0.07 L/kg x body weight [4], the chosen schedule (Table 15) grows with weight: 50 kg: 8,500 mg/day as 4 doses/day; 60 kg: 10,500 mg/day as 4 doses/day; 70 kg: 12,000 mg/day as 4 doses/day; 80 kg: 14,000 mg/day as 4 doses/day; 90 kg: 15,500 mg/day as 4 doses/day; 100 kg: 17,000 mg/day as 4 doses/day.</li><li><strong>RQ6</strong> The single-dose Theoph comparison uses 120 post-dose observations. Mean absolute error: 1.3662 mg/L (PART 9b).</li><li><strong></strong> Verification: 12 of 12 checks passed. This verifies the code. Theoph prediction errors are reported separately in PART 9b.</li></ul>
+    </section>
+    <section class="card below">
+      <h2>Verification checks</h2>
+      <div class="wide"><table><thead><tr><th>Check</th><th>Result</th><th>Status</th></tr></thead>
+        <tbody><tr><td>Manual calculation, steps 1-3</td><td>largest difference 1.3e-06</td><td>PASS</td></tr><tr><td>Drug balance: swallowed = G + P + E</td><td>largest error 6.0e-11 mg</td><td>PASS</td></tr><tr><td>No negative drug amounts</td><td>G &gt;= 0 and P &gt;= 0 at every step</td><td>PASS</td></tr><tr><td>Zero dose gives zero concentration</td><td>max C = 0</td><td>PASS</td></tr><tr><td>No absorption (ka = 0) gives zero concentration</td><td>max C = 0</td><td>PASS</td></tr><tr><td>Double the dose -&gt; double the concentration</td><td>largest difference 0.0e+00</td><td>PASS</td></tr><tr><td>20% smaller volume -&gt; 1.25 x concentration</td><td>largest difference 2.3e-13</td><td>PASS</td></tr><tr><td>Half the bioavailability -&gt; half the concentration</td><td>largest difference 0.0e+00</td><td>PASS</td></tr><tr><td>Error shrinks as the time step shrinks</td><td>2.944 -&gt; 1.468 -&gt; 0.733 -&gt; 0.366 mg/L</td><td>PASS</td></tr><tr><td>Peak changes &lt; 0.1% from dt 0.01 to 0.005 h</td><td>0.030%</td><td>PASS</td></tr><tr><td>Time of peak -&gt; absorption rate (used for a real drug)</td><td>peak at 5.74 h gives ka = 0.2501 per hour</td><td>PASS</td></tr><tr><td>Single-dose study: no second dose at 24 h</td><td>one dose only, including the observations after 24 h</td><td>PASS</td></tr></tbody></table></div>
+    </section>
+    <section class="card below">
+      <h2>Study graphs (saved in the results folder)</h2>
+      <div class="graphs"><figure><img src="./results/fig1_verification.png" alt="fig1_verification.png" loading="lazy"><figcaption>fig1_verification.png</figcaption></figure><figure><img src="./results/fig2_baseline_48h.png" alt="fig2_baseline_48h.png" loading="lazy"><figcaption>fig2_baseline_48h.png</figcaption></figure><figure><img src="./results/fig3_rq2_frequency_and_dosage.png" alt="fig3_rq2_frequency_and_dosage.png" loading="lazy"><figcaption>fig3_rq2_frequency_and_dosage.png</figcaption></figure><figure><img src="./results/fig4_rq3_selected_4.60L.png" alt="fig4_rq3_selected_4.60L.png" loading="lazy"><figcaption>fig4_rq3_selected_4.60L.png</figcaption></figure><figure><img src="./results/fig5_rq4_blood_volume.png" alt="fig5_rq4_blood_volume.png" loading="lazy"><figcaption>fig5_rq4_blood_volume.png</figcaption></figure><figure><img src="./results/fig6_theoph_observed_vs_model.png" alt="fig6_theoph_observed_vs_model.png" loading="lazy"><figcaption>fig6_theoph_observed_vs_model.png</figcaption></figure><figure><img src="./results/fig8_theoph_prediction_errors.png" alt="fig8_theoph_prediction_errors.png" loading="lazy"><figcaption>fig8_theoph_prediction_errors.png</figcaption></figure></div>
+      <div class="form-actions">
+        <button class="quiet" id="reset-study-view" type="button">Reset view</button>
+      </div>
+    </section>
+  </section>
+
+  <footer>
+    <span>Balagao, Insigne, Osorio | Drug Dosage Model Final Project</span>
+  </footer>
+</main>
+</body>
+</html>
